@@ -1,0 +1,197 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&display=swap');
+
+:root {
+  font-family: 'DM Sans', sans-serif;
+  color: #19352d;
+  background: #fbfcfa;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.app-shell { max-width: 1440px; margin: auto; overflow-x: hidden; min-height: 100vh; display: flex; flex-direction: column; }
+
+/* Header */
+.topbar {
+  height: 78px;
+  padding: 0 6%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #e9efeb;
+  background: #fff;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+.brand {
+  display: flex; align-items: center; gap: 10px;
+  color: #164d3b; text-decoration: none; font-size: 20px; font-weight: 700; line-height: 1;
+}
+.brand-mark {
+  width: 40px; height: 40px; border-radius: 12px;
+  background: #e8f2ec; display: grid; place-items: center; color: #176447;
+}
+.brand-light { font-weight: 500; color: #789187; }
+.brand small { display: block; font-size: 10px; letter-spacing: .06em; color: #83968d; margin-top: 4px; font-weight: 500; }
+.topbar nav { display: flex; align-items: center; gap: 22px; }
+.topbar nav a, .nav-btn {
+  font-size: 13px; color: #557067; text-decoration: none; background: none; border: 0;
+  font-family: inherit; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+}
+.nav-btn.primary {
+  background: #176447; color: #fff; padding: 10px 16px; border-radius: 8px; font-weight: 600;
+}
+.nav-btn.primary:hover { background: #124f38; }
+.mode-badge {
+  font-size: 10px; font-weight: 600; padding: 4px 9px; border-radius: 20px;
+  background: #fff6e5; color: #9a6700; border: 1px solid #f0d7a0;
+}
+.mode-badge.live { background: #e8f6ee; color: #176447; border-color: #bfe0cd; }
+
+/* Hero */
+.hero {
+  padding: 58px 6% 48px;
+  display: grid; grid-template-columns: 1.15fr 0.85fr; align-items: center; gap: 36px;
+  background: linear-gradient(110deg, #f1f7f2, #fbfcfa);
+}
+.eyebrow { font-size: 10px; letter-spacing: .16em; font-weight: 700; color: #398263; display: flex; align-items: center; gap: 8px; text-transform: uppercase; }
+.eyebrow span { width: 7px; height: 7px; background: #5da77e; border-radius: 50%; }
+h1 { font-size: clamp(36px, 4.5vw, 58px); line-height: 1.08; letter-spacing: -.04em; margin: 16px 0 14px; color: #173e32; }
+h1 em { font-family: 'Playfair Display', serif; color: #368060; font-weight: 600; }
+.hero-copy > p { font-size: 15px; line-height: 1.7; color: #6a8076; max-width: 480px; margin-bottom: 22px; }
+.search-panel {
+  height: 56px; background: #fff; border: 1px solid #dce6de; border-radius: 10px;
+  display: flex; align-items: center; padding: 6px 6px 6px 14px; gap: 10px;
+  box-shadow: 0 10px 30px #234a300d; max-width: 540px;
+}
+.search-panel input { border: 0; outline: 0; flex: 1; min-width: 0; font: inherit; font-size: 14px; color: #25463a; }
+.btn-primary {
+  background: #176447; color: #fff; border: 0; border-radius: 8px;
+  padding: 11px 18px; font: 600 13px 'DM Sans', sans-serif; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; text-decoration: none;
+}
+.btn-primary:hover { background: #124f38; }
+.btn-outline {
+  background: #fff; color: #176447; border: 1px solid #cfe0d5; border-radius: 8px;
+  padding: 10px 15px; font: 600 13px 'DM Sans', sans-serif; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; text-decoration: none;
+}
+.btn-outline:hover { background: #f3f8f4; }
+.location-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 14px; }
+.location-msg { font-size: 12px; color: #43765f; }
+
+.hero-card {
+  background: #fff; border: 1px solid #e4ece6; border-radius: 16px; padding: 24px;
+  box-shadow: 0 18px 40px #193c270f;
+}
+.hero-card h3 { margin: 8px 0 6px; font-size: 18px; color: #173e32; }
+.hero-card p { font-size: 13px; color: #6a8076; margin: 0 0 16px; line-height: 1.6; }
+.hero-features { display: grid; gap: 10px; }
+.hero-feat { display: flex; align-items: center; gap: 10px; font-size: 13px; color: #2b4c3f; background: #f4f8f5; padding: 10px 12px; border-radius: 9px; }
+
+/* Main Finder Section */
+.content-section { padding: 54px 6%; flex: 1; }
+.section-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
+.section-heading h2 { font-size: 28px; letter-spacing: -.03em; margin: 6px 0; color: #1a4435; }
+.section-heading p { font-size: 13px; color: #74877d; margin: 0; }
+
+.finder-layout { display: grid; grid-template-columns: 0.95fr 1.25fr; gap: 20px; align-items: start; }
+.mosque-list { display: flex; flex-direction: column; gap: 12px; }
+.mosque-card {
+  width: 100%; border: 1px solid #e5ece7; background: #fff; border-radius: 12px;
+  padding: 15px; display: flex; align-items: center; text-align: left; gap: 12px;
+  cursor: pointer; color: #26483a; transition: .15s;
+}
+.mosque-card:hover { border-color: #a6cbb4; }
+.mosque-card.active { border-color: #176447; background: #f4faf6; box-shadow: 0 6px 18px #17644710; }
+.mosque-icon {
+  width: 44px; height: 44px; flex: none; display: grid; place-items: center;
+  background: #edf5ee; color: #176447; border-radius: 11px;
+}
+.mosque-info { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
+.mosque-info b { font-size: 14px; color: #173e32; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mosque-info small { font-size: 12px; color: #6f8278; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mosque-meta { display: flex; align-items: center; gap: 10px; font-size: 11px; color: #39765d; font-weight: 600; }
+.card-actions { display: flex; align-items: center; gap: 6px; flex: none; }
+.icon-pill {
+  width: 34px; height: 34px; border-radius: 8px; border: 1px solid #dce8df;
+  background: #fff; color: #176447; display: grid; place-items: center; cursor: pointer; text-decoration: none;
+}
+.icon-pill:hover { background: #176447; color: #fff; border-color: #176447; }
+
+/* Detail Panel */
+.detail-panel { border: 1px solid #e5ece7; border-radius: 14px; background: #fff; overflow: hidden; position: sticky; top: 96px; }
+.detail-header { padding: 22px; border-bottom: 1px solid #edf2ee; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.detail-header h3 { font-size: 20px; margin: 6px 0; color: #173e32; }
+.detail-header p { margin: 0; font-size: 13px; color: #6c8076; display: flex; align-items: center; gap: 5px; }
+.distance-badge {
+  background: #e8f5ed; color: #176447; font-size: 12px; font-weight: 700;
+  padding: 6px 11px; border-radius: 20px; white-space: nowrap;
+}
+.prayer-detail { padding: 22px; }
+.prayer-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 14px 0 22px; }
+.prayer-time {
+  background: #f5f9f6; border: 1px solid #e3ece5; padding: 14px 8px; border-radius: 10px; text-align: center;
+}
+.prayer-time small { display: block; font-size: 11px; color: #647b70; margin-bottom: 6px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.prayer-time b { display: block; font-size: 14px; color: #173e32; }
+.detail-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* Modal */
+.modal-backdrop {
+  position: fixed; inset: 0; background: rgba(16, 40, 30, 0.45);
+  display: grid; place-items: center; padding: 18px; z-index: 100;
+}
+.modal {
+  width: 100%; max-width: 480px; background: #fff; border-radius: 16px;
+  padding: 26px; box-shadow: 0 24px 60px rgba(16, 40, 30, 0.25);
+  max-height: 92vh; overflow-y: auto;
+}
+.modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+.modal-head h3 { margin: 0; font-size: 20px; color: #173e32; }
+.close-btn { border: 0; background: #f2f6f3; width: 32px; height: 32px; border-radius: 8px; cursor: pointer; display: grid; place-items: center; color: #36594b; }
+.tabs { display: flex; gap: 6px; background: #f2f6f3; padding: 4px; border-radius: 10px; margin-bottom: 18px; }
+.tab { flex: 1; border: 0; background: none; padding: 9px; border-radius: 7px; font: 600 13px 'DM Sans', sans-serif; color: #597268; cursor: pointer; }
+.tab.active { background: #fff; color: #176447; box-shadow: 0 2px 6px rgba(0,0,0,.06); }
+
+.form-grid { display: grid; gap: 13px; }
+.form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.field label { display: block; font-size: 12px; font-weight: 600; color: #2d5143; margin-bottom: 5px; }
+.field input {
+  width: 100%; padding: 10px 12px; border: 1px solid #d5e1d8; border-radius: 8px;
+  font: inherit; font-size: 14px; color: #19352d; outline: none;
+}
+.field input:focus { border-color: #176447; box-shadow: 0 0 0 3px #17644718; }
+.alert { padding: 10px 12px; border-radius: 8px; font-size: 12px; line-height: 1.5; margin-bottom: 12px; }
+.alert.error { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+.alert.success { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+.link-btn { background: none; border: 0; color: #176447; font: 600 12px 'DM Sans', sans-serif; cursor: pointer; padding: 0; text-decoration: underline; }
+
+/* Owner Dashboard Box */
+.owner-banner {
+  margin: 0 6% 54px; padding: 24px 28px; border-radius: 14px; background: #edf5ee;
+  display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap;
+}
+.owner-banner h3 { margin: 4px 0; font-size: 19px; color: #173e32; }
+.owner-banner p { margin: 0; font-size: 13px; color: #5d7469; }
+
+.empty-state { padding: 24px; background: #f4f8f5; border-radius: 10px; font-size: 13px; color: #61756b; text-align: center; }
+
+footer {
+  border-top: 1px solid #e9efeb; padding: 22px 6%;
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  font-size: 12px; color: #7a8d83; flex-wrap: wrap; background: #fff;
+}
+
+@media (max-width: 860px) {
+  .hero { grid-template-columns: 1fr; padding: 38px 5% 32px; }
+  .finder-layout { grid-template-columns: 1fr; }
+  .detail-panel { position: static; }
+  .prayer-grid { grid-template-columns: repeat(3, 1fr); }
+  .topbar nav a.hide-mobile { display: none; }
+}
+@media (max-width: 480px) {
+  .prayer-grid { grid-template-columns: repeat(2, 1fr); }
+  .form-row-2 { grid-template-columns: 1fr; }
+}
