@@ -105,15 +105,14 @@ export default function App() {
   const [authOpen, setAuthOpen] = useState(false);
   const [authTab, setAuthTab] = useState('login'); // 'login' | 'signup' | 'forgot'
   const [authMsg, setAuthMsg] = useState({ type: '', text: '' });
-  const [otpSent, setOtpSent] = useState(false);
-  const [generatedDemoOtp, setGeneratedDemoOtp] = useState('');
+  const [isRecoveryMode, setIsRecoveryMode] = useState(false);
 
-  // Form states for Login / Signup / Forgot
+  // Form states for Login / Signup / Forgot / Reset
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [signupMasjidName, setSignupMasjidName] = useState('');
-  const [otpCode, setOtpCode] = useState('');
   const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
 
   // Dashboard modal state (Add / Edit Masjid)
   const [dashOpen, setDashOpen] = useState(false);
@@ -131,17 +130,48 @@ export default function App() {
     isha: '07:45 PM',
   });
 
-  // Load masjids & session
+  // Load masjids & session + handle Supabase password recovery links
   useEffect(() => {
+    let subscription = null;
+
     async function load() {
       if (isSupabaseConfigured) {
+        const hash = window.location.hash || '';
+        const search = window.location.search || '';
+        const pathname = window.location.pathname || '';
+        const isRecoveryUrl =
+          hash.includes('type=recovery') ||
+          search.includes('type=recovery') ||
+          pathname.includes('/reset-password');
+
+        if (isRecoveryUrl) {
+          setIsRecoveryMode(true);
+          setAuthMsg({ type: '', text: '' });
+        }
+
+        const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
+          if (event === 'PASSWORD_RECOVERY') {
+            setIsRecoveryMode(true);
+            setSessionUser(null);
+            setAuthMsg({ type: '', text: '' });
+            return;
+          }
+          if (!isRecoveryUrl) {
+            setSessionUser(session?.user || null);
+          }
+        });
+        subscription = authListener?.subscription || null;
+
         const { data } = await supabase.from('masjids').select('*').order('name');
         if (data && data.length) {
           setMasjids(data);
           setSelectedId(data[0].id);
         }
+
         const { data: sessionData } = await supabase.auth.getSession();
-        setSessionUser(sessionData?.session?.user || null);
+        if (!isRecoveryUrl) {
+          setSessionUser(sessionData?.session?.user || null);
+        }
       } else {
         const saved = readJson(STORAGE_MASJIDS_KEY, DEFAULT_MASJIDS);
         setMasjids(saved);
@@ -151,6 +181,10 @@ export default function App() {
       }
     }
     load();
+
+    return () => {
+      if (subscription) subscription.unsubscribe();
+    };
   }, []);
 
   const enrichedMasjids = useMemo(() => {
@@ -295,68 +329,55 @@ export default function App() {
     }
   }
 
-  async function handleSendOtp(e) {
+  async function handleForgotPassword(e) {
     e.preventDefault();
     setAuthMsg({ type: '', text: '' });
-    if (!email.trim()) return setAuthMsg({ type: 'error', text: 'Enter your registered email address.' });
+    const cleanEmail = email.trim();
+    if (!cleanEmail) return setAuthMsg({ type: 'error', text: 'Enter your registered email address.' });
 
     if (isSupabaseConfigured) {
-      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(),{redirectTo: 'https://masjiddekho.in/reset-password',
-});
+      const redirectUrl = `${window.location.origin}/reset-password`;
+      const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+        redirectTo: redirectUrl,
+      });
       if (error) return setAuthMsg({ type: 'error', text: error.message });
-      setOtpSent(true);
       setAuthMsg({
         type: 'success',
-        text: 'Password reset link sent to your email. Click the link to set a new password.',
+        text: 'Password reset link sent to your email. Click the link in your email to set a new password.',
       });
     } else {
-      const users = readJson(STORAGE_USERS_KEY, []);
-      const found = users.find(u => u.email.toLowerCase() === email.toLowerCase());
-      if (!found) return setAuthMsg({ type: 'error', text: 'No demo account found with that email.' });
-      const code = String(Math.floor(100000 + Math.random() * 900000));
-      setGeneratedDemoOtp(code);
-      setOtpSent(true);
       setAuthMsg({
-        type: 'success',
-        text: `Demo Mode OTP: ${code} (When connected to Supabase, this is emailed automatically.)`,
+        type: 'error',
+        text: 'Connect Supabase to send password reset emails.',
       });
     }
   }
 
-  async function handleResetWithOtp(e) {
+  async function handleUpdatePassword(e) {
     e.preventDefault();
     setAuthMsg({ type: '', text: '' });
-    if (newPassword.length < 6) return setAuthMsg({ type: 'error', text: 'New password must be at least 6 characters.' });
+    if (newPassword.length < 6) {
+      return setAuthMsg({ type: 'error', text: 'New password must be at least 6 characters.' });
+    }
+    if (newPassword !== confirmNewPassword) {
+      return setAuthMsg({ type: 'error', text: 'Passwords do not match.' });
+    }
 
     if (isSupabaseConfigured) {
-      const { error: verifyErr } = await supabase.auth.verifyOtp({
-        email: email.trim(),
-        token: otpCode.trim(),
-        type: 'recovery',
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) return setAuthMsg({ type: 'error', text: error.message });
+      await supabase.auth.signOut();
+      setSessionUser(null);
+      setIsRecoveryMode(false);
+      setNewPassword('');
+      setConfirmNewPassword('');
+      window.history.replaceState({}, '', '/');
+      setAuthTab('login');
+      setAuthOpen(true);
+      setAuthMsg({
+        type: 'success',
+        text: 'Password updated successfully! Please log in with your new password.',
       });
-      if (verifyErr) return setAuthMsg({ type: 'error', text: verifyErr.message });
-      const { error: updErr } = await supabase.auth.updateUser({ password: newPassword });
-      if (updErr) return setAuthMsg({ type: 'error', text: updErr.message });
-      setOtpSent(false);
-      setOtpCode('');
-      setNewPassword('');
-      setAuthTab('login');
-      setAuthMsg({ type: 'success', text: 'Password updated! Please log in with your new password.' });
-    } else {
-      if (otpCode.trim() !== generatedDemoOtp) {
-        return setAuthMsg({ type: 'error', text: 'Invalid OTP code. Please check and try again.' });
-      }
-      const users = readJson(STORAGE_USERS_KEY, []);
-      const idx = users.findIndex(u => u.email.toLowerCase() === email.toLowerCase());
-      if (idx === -1) return setAuthMsg({ type: 'error', text: 'Account not found.' });
-      users[idx].password = newPassword;
-      localStorage.setItem(STORAGE_USERS_KEY, JSON.stringify(users));
-      setOtpSent(false);
-      setOtpCode('');
-      setNewPassword('');
-      setGeneratedDemoOtp('');
-      setAuthTab('login');
-      setAuthMsg({ type: 'success', text: 'Password changed successfully! You can now log in.' });
     }
   }
 
@@ -493,7 +514,7 @@ export default function App() {
             <p>Create an account with your masjid name and update Fajar, Zohar, Asar, Magrib, and Isha timings anytime.</p>
             <div className="hero-features">
               <div className="hero-feat"><Clock3 size={16} color="#176447" /> Instant 5-namaz timing updates</div>
-              <div className="hero-feat"><KeyRound size={16} color="#176447" /> Secure login &amp; OTP password reset</div>
+              <div className="hero-feat"><KeyRound size={16} color="#176447" /> Secure login &amp; email password reset</div>
               <div className="hero-feat"><MapPin size={16} color="#176447" /> One-tap Google Maps directions for guests</div>
             </div>
           </div>
@@ -625,15 +646,15 @@ export default function App() {
         <span>Built for easy masjid discovery &amp; accurate daily namaz timings.</span>
       </footer>
 
-      {/* Auth Modal (Login / Signup / Forgot Password with OTP) */}
-      {authOpen && (
+      {/* Auth Modal (Login / Signup / Forgot Password via Email Link) */}
+      {authOpen && !isRecoveryMode && (
         <div className="modal-backdrop" onClick={() => setAuthOpen(false)}>
           <div className="modal" onClick={e => e.stopPropagation()}>
             <div className="modal-head">
               <h3>
                 {authTab === 'login' && 'Masjid Owner Login'}
                 {authTab === 'signup' && 'Create Masjid Account'}
-                {authTab === 'forgot' && 'Reset Password (OTP)'}
+                {authTab === 'forgot' && 'Forgot Password'}
               </h3>
               <button className="close-btn" onClick={() => setAuthOpen(false)}><X size={18} /></button>
             </div>
@@ -641,7 +662,7 @@ export default function App() {
             <div className="tabs">
               <button className={`tab ${authTab === 'login' ? 'active' : ''}`} onClick={() => { setAuthTab('login'); setAuthMsg({ type: '', text: '' }); }}>Login</button>
               <button className={`tab ${authTab === 'signup' ? 'active' : ''}`} onClick={() => { setAuthTab('signup'); setAuthMsg({ type: '', text: '' }); }}>Register</button>
-              <button className={`tab ${authTab === 'forgot' ? 'active' : ''}`} onClick={() => { setAuthTab('forgot'); setOtpSent(false); setAuthMsg({ type: '', text: '' }); }}>Forgot OTP</button>
+              <button className={`tab ${authTab === 'forgot' ? 'active' : ''}`} onClick={() => { setAuthTab('forgot'); setAuthMsg({ type: '', text: '' }); }}>Forgot Password</button>
             </div>
 
             {authMsg.text && <div className={`alert ${authMsg.type}`}>{authMsg.text}</div>}
@@ -658,8 +679,8 @@ export default function App() {
                 </div>
                 <button className="btn-primary" type="submit">Log In</button>
                 <div style={{ textAlign: 'right' }}>
-                  <button type="button" className="link-btn" onClick={() => { setAuthTab('forgot'); setOtpSent(false); setAuthMsg({ type: '', text: '' }); }}>
-                    Forgot password? Reset with OTP
+                  <button type="button" className="link-btn" onClick={() => { setAuthTab('forgot'); setAuthMsg({ type: '', text: '' }); }}>
+                    Forgot password?
                   </button>
                 </div>
               </form>
@@ -684,28 +705,49 @@ export default function App() {
             )}
 
             {authTab === 'forgot' && (
-              !otpSent ? (
-                <form className="form-grid" onSubmit={handleSendOtp}>
-                  <div className="field">
-                    <label>Registered Email</label>
-                    <input type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="masjid@example.com" />
-                  </div>
-                  <button className="btn-primary" type="submit">Send OTP Code</button>
-                </form>
-              ) : (
-                <form className="form-grid" onSubmit={handleResetWithOtp}>
-                  <div className="field">
-                    <label>6-Digit OTP Code</label>
-                    <input type="text" required value={otpCode} onChange={e => setOtpCode(e.target.value)} placeholder="Enter OTP" />
-                  </div>
-                  <div className="field">
-                    <label>New Password</label>
-                    <input type="password" required value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="Enter new password" />
-                  </div>
-                  <button className="btn-primary" type="submit">Verify OTP &amp; Change Password</button>
-                </form>
-              )
+              <form className="form-grid" onSubmit={handleForgotPassword}>
+                <div className="field">
+                  <label>Registered Email</label>
+                  <input type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="masjid@example.com" />
+                </div>
+                <button className="btn-primary" type="submit">Send Reset Link</button>
+              </form>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Password Recovery Modal (shown when opening the reset link from email) */}
+      {isRecoveryMode && (
+        <div className="modal-backdrop">
+          <div className="modal" onClick={e => e.stopPropagation()}>
+            <div className="modal-head">
+              <h3>Set New Password</h3>
+            </div>
+            {authMsg.text && <div className={`alert ${authMsg.type}`}>{authMsg.text}</div>}
+            <form className="form-grid" onSubmit={handleUpdatePassword}>
+              <div className="field">
+                <label>New Password (min 6 characters)</label>
+                <input
+                  type="password"
+                  required
+                  value={newPassword}
+                  onChange={e => setNewPassword(e.target.value)}
+                  placeholder="Enter new password"
+                />
+              </div>
+              <div className="field">
+                <label>Confirm New Password</label>
+                <input
+                  type="password"
+                  required
+                  value={confirmNewPassword}
+                  onChange={e => setConfirmNewPassword(e.target.value)}
+                  placeholder="Confirm new password"
+                />
+              </div>
+              <button className="btn-primary" type="submit">Update Password</button>
+            </form>
           </div>
         </div>
       )}
