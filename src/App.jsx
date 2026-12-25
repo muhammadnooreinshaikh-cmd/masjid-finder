@@ -301,12 +301,13 @@ export default function App() {
     if (!email.trim()) return setAuthMsg({ type: 'error', text: 'Enter your registered email address.' });
 
     if (isSupabaseConfigured) {
-      const { error } = await supabase.auth.resetPasswordForEmail(email.trim());
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(),{redirectTo: 'https://masjiddekho.in/reset-password',
+});
       if (error) return setAuthMsg({ type: 'error', text: error.message });
       setOtpSent(true);
       setAuthMsg({
         type: 'success',
-        text: 'OTP / recovery code sent to your email. Enter the code and your new password below.',
+        text: 'Password reset link sent to your email. Click the link to set a new password.',
       });
     } else {
       const users = readJson(STORAGE_USERS_KEY, []);
