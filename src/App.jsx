@@ -286,7 +286,7 @@ export default function App() {
     e.preventDefault();
     setAuthMsg({ type: '', text: '' });
     if (isSupabaseConfigured) {
-     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) {
         const msg =
           error.message === 'Invalid login credentials'
@@ -452,7 +452,7 @@ export default function App() {
     }
   }
 
- function handleMasjidDeleted(deletedId) {
+  function handleMasjidDeleted(deletedId) {
     setMasjids(prev => {
       const next = prev.filter(item => item.id !== deletedId);
       if (!isSupabaseConfigured) {
@@ -474,7 +474,6 @@ export default function App() {
     // Automatically log out in UI
     setSessionUser(null);
     setDashOpen(false);
-  }
   }
 
   return (
@@ -926,3 +925,4 @@ export default function App() {
       />
     </div>
   );
+}
