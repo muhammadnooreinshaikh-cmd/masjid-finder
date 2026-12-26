@@ -286,10 +286,14 @@ export default function App() {
     e.preventDefault();
     setAuthMsg({ type: '', text: '' });
     if (isSupabaseConfigured) {
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) return setAuthMsg({ type: 'error', text: error.message });
-      setSessionUser(data.user);
-      setAuthOpen(false);
+     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) {
+        const msg =
+          error.message === 'Invalid login credentials'
+            ? 'Account does not exist or password is incorrect. Please create a new account.'
+            : error.message;
+        return setAuthMsg({ type: 'error', text: msg });
+      }
     } else {
       const users = readJson(STORAGE_USERS_KEY, []);
       const found = users.find(u => u.email.toLowerCase() === email.toLowerCase() && u.password === password);
