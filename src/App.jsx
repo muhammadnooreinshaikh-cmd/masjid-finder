@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   MapPin, Search, LocateFixed, Clock3, Navigation, MoonStar,
-  UserCircle2, LogOut, X, Plus, ShieldCheck, KeyRound, Edit3
+  UserCircle2, LogOut, X, Plus, ShieldCheck, KeyRound, Edit3, Trash2
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from './lib/supabase.js';
+import DeleteMasjidModal from './components/DeleteMasjidModal.jsx';
+import { LegalPageView } from './pages/LegalPages.jsx';
 
 const STORAGE_MASJIDS_KEY = 'mf_demo_masjids_v1';
 const STORAGE_USERS_KEY = 'mf_demo_users_v1';
@@ -94,6 +96,7 @@ function readJson(key, fallback) {
 }
 
 export default function App() {
+  const [activePage, setActivePage] = useState('home'); // 'home' | 'about' | 'contact' | 'privacy' | 'disclaimer' | 'terms' | 'cookies'
   const [masjids, setMasjids] = useState([]);
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState(null);
@@ -106,6 +109,9 @@ export default function App() {
   const [authTab, setAuthTab] = useState('login'); // 'login' | 'signup' | 'forgot'
   const [authMsg, setAuthMsg] = useState({ type: '', text: '' });
   const [isRecoveryMode, setIsRecoveryMode] = useState(false);
+
+  // Delete Masjid modal state
+  const [masjidToDelete, setMasjidToDelete] = useState(null);
 
   // Form states for Login / Signup / Forgot / Reset
   const [email, setEmail] = useState('');
@@ -209,6 +215,11 @@ export default function App() {
   const ownerMasjid = sessionUser
     ? masjids.find(m => m.owner_id === sessionUser.id) || null
     : null;
+
+  function openPage(page) {
+    setActivePage(page);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
 
   function locateUser(forForm = false) {
     if (!navigator.geolocation) {
@@ -437,21 +448,58 @@ export default function App() {
     }
   }
 
+  function handleMasjidDeleted(deletedId) {
+    setMasjids(prev => {
+      const next = prev.filter(item => item.id !== deletedId);
+      if (!isSupabaseConfigured) {
+        localStorage.setItem(STORAGE_MASJIDS_KEY, JSON.stringify(next));
+      }
+      if (selectedId === deletedId) {
+        setSelectedId(next[0]?.id || null);
+      }
+      return next;
+    });
+    setDashOpen(false);
+  }
+
   return (
     <div className="app-shell">
       <header className="topbar">
-        <a className="brand" href="#top">
+        <a
+          className="brand"
+          href="#top"
+          onClick={e => {
+            e.preventDefault();
+            openPage('home');
+          }}
+        >
           <span className="brand-mark"><MoonStar size={22} /></span>
           <span>
-            Masjid<span className="brand-light">Finder</span>
-            <small>Find nearby masjids & namaz times</small>
+            Masjid<span className="brand-light">Dekho</span>
+            <small>Find nearby masjids &amp; namaz times</small>
           </span>
         </a>
         <nav>
           <span className={`mode-badge ${isSupabaseConfigured ? 'live' : ''}`}>
             {isSupabaseConfigured ? 'Live Database' : 'Demo Mode'}
           </span>
-          <a className="hide-mobile" href="#find">Find Masjids</a>
+          <a
+            className="hide-mobile"
+            href="#find"
+            onClick={e => {
+              e.preventDefault();
+              setActivePage('home');
+              setTimeout(() => document.getElementById('find')?.scrollIntoView({ behavior: 'smooth' }), 50);
+            }}
+          >
+            Find Masjids
+          </a>
+          <button type="button" className="link-btn hide-mobile" onClick={() => openPage('about')}>
+            About
+          </button>
+          <button type="button" className="link-btn hide-mobile" onClick={() => openPage('contact')}>
+            Contact
+          </button>
           {sessionUser ? (
             <>
               <button className="nav-btn primary" onClick={openDashboard}>
@@ -477,173 +525,195 @@ export default function App() {
       </header>
 
       <main id="top">
-        <section className="hero">
-          <div className="hero-copy">
-            <div className="eyebrow"><span /> Find your place of prayer</div>
-            <h1>Nearby Masjids &amp;<br /><em>Daily Namaz Timings</em></h1>
-            <p>
-              Search by masjid name or city, or tap <strong>Use My Location</strong> to find nearby masjids,
-              check all 5 daily namaz timings, and open directions directly in Google Maps.
-            </p>
-            <div className="search-panel">
-              <Search size={18} color="#789187" />
-              <input
-                value={query}
-                onChange={e => setQuery(e.target.value)}
-                placeholder="Search masjid name, area, or city..."
-                aria-label="Search Masjid"
-              />
+        {activePage === 'home' ? (
+          <>
+            <section className="hero">
+              <div className="hero-copy">
+                <div className="eyebrow"><span /> Find your place of prayer</div>
+                <h1>Nearby Masjids &amp;<br /><em>Daily Namaz Timings</em></h1>
+                <p>
+                  Search by masjid name or city, or tap <strong>Use My Location</strong> to find nearby masjids,
+                  check all 5 daily namaz timings, and open directions directly in Google Maps.
+                </p>
+                <div className="search-panel">
+                  <Search size={18} color="#789187" />
+                  <input
+                    value={query}
+                    onChange={e => setQuery(e.target.value)}
+                    placeholder="Search masjid name, area, or city..."
+                    aria-label="Search Masjid"
+                  />
+                  <button
+                    className="btn-primary"
+                    onClick={() => document.getElementById('find')?.scrollIntoView({ behavior: 'smooth' })}
+                  >
+                    Search
+                  </button>
+                </div>
+                <div className="location-row">
+                  <button className="btn-outline" onClick={() => locateUser(false)}>
+                    <LocateFixed size={16} /> Use My Location
+                  </button>
+                  {locationMsg && <span className="location-msg">{locationMsg}</span>}
+                </div>
+              </div>
+
+              <div className="hero-card">
+                <div className="eyebrow"><span /> For Masjid Committees</div>
+                <h3>Add, update &amp; manage your masjid</h3>
+                <p>Create an account with your masjid name to update Fajar, Zohar, Asar, Magrib, and Isha timings—or remove your listing anytime.</p>
+                <div className="hero-features">
+                  <div className="hero-feat"><Clock3 size={16} color="#176447" /> Instant 5-namaz timing updates</div>
+                  <div className="hero-feat"><KeyRound size={16} color="#176447" /> Secure login &amp; email password reset</div>
+                  <div className="hero-feat"><MapPin size={16} color="#176447" /> One-tap Google Maps directions for guests</div>
+                </div>
+              </div>
+            </section>
+
+            <section className="content-section" id="find">
+              <div className="section-heading">
+                <div>
+                  <div className="eyebrow">DISCOVER</div>
+                  <h2>Masjids near you</h2>
+                  <p>Click the clock icon to view timings, or the map icon to open Google Maps directions.</p>
+                </div>
+                <button className="btn-outline" onClick={() => locateUser(false)}>
+                  <LocateFixed size={15} /> Sort by nearest
+                </button>
+              </div>
+
+              <div className="finder-layout">
+                <div className="mosque-list">
+                  {enrichedMasjids.length ? (
+                    enrichedMasjids.map(m => (
+                      <div
+                        key={m.id}
+                        className={`mosque-card ${selectedMasjid?.id === m.id ? 'active' : ''}`}
+                        onClick={() => setSelectedId(m.id)}
+                      >
+                        <span className="mosque-icon"><MoonStar size={21} /></span>
+                        <div className="mosque-info">
+                          <b>{m.name}</b>
+                          <small>{m.address}{m.city ? `, ${m.city}` : ''}</small>
+                          <div className="mosque-meta">
+                            {m.distanceKm != null && <span>{m.distanceKm.toFixed(1)} km away</span>}
+                            <span>Fajar: {m.fajr}</span>
+                          </div>
+                        </div>
+                        <div className="card-actions">
+                          <button
+                            className="icon-pill"
+                            title="View namaz timings"
+                            aria-label="View namaz timings"
+                            onClick={e => { e.stopPropagation(); setSelectedId(m.id); }}
+                          >
+                            <Clock3 size={16} />
+                          </button>
+                          <a
+                            className="icon-pill"
+                            href={getMapsUrl(m)}
+                            target="_blank"
+                            rel="noreferrer"
+                            title="Open in Google Maps"
+                            aria-label="Open in Google Maps"
+                            onClick={e => e.stopPropagation()}
+                          >
+                            <MapPin size={16} />
+                          </a>
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="empty-state">No masjids matched your search. Try another city or name.</div>
+                  )}
+                </div>
+
+                <div className="detail-panel">
+                  {selectedMasjid ? (
+                    <>
+                      <div className="detail-header">
+                        <div>
+                          <span className="eyebrow">NAMAZ TIMINGS</span>
+                          <h3>{selectedMasjid.name}</h3>
+                          <p><MapPin size={14} /> {selectedMasjid.address}{selectedMasjid.city ? `, ${selectedMasjid.city}` : ''}</p>
+                        </div>
+                        {selectedMasjid.distanceKm != null && (
+                          <span className="distance-badge">{selectedMasjid.distanceKm.toFixed(1)} km</span>
+                        )}
+                      </div>
+                      <div className="prayer-detail">
+                        <div className="prayer-grid">
+                          {PRAYERS.map(p => (
+                            <div className="prayer-time" key={p.key}>
+                              <small>{p.label}</small>
+                              <b>{selectedMasjid[p.key]}</b>
+                            </div>
+                          ))}
+                        </div>
+                        <div className="detail-actions">
+                          <a className="btn-primary" href={getMapsUrl(selectedMasjid)} target="_blank" rel="noreferrer">
+                            <Navigation size={16} /> Open in Google Maps
+                          </a>
+                          {sessionUser && selectedMasjid.owner_id === sessionUser.id && (
+                            <>
+                              <button className="btn-outline" onClick={openDashboard}>
+                                <Edit3 size={16} /> Edit Timings
+                              </button>
+                              <button
+                                className="btn-outline"
+                                style={{ color: '#dc2626', borderColor: '#fecaca' }}
+                                onClick={() => setMasjidToDelete(selectedMasjid)}
+                              >
+                                <Trash2 size={16} /> Delete Masjid
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    </>
+                  ) : (
+                    <div className="empty-state">Select a masjid from the list to view its 5 daily namaz timings.</div>
+                  )}
+                </div>
+              </div>
+            </section>
+
+            <section className="owner-banner">
+              <div>
+                <div className="eyebrow"><ShieldCheck size={14} /> MASJID ADMIN</div>
+                <h3>Manage your masjid’s daily namaz timings</h3>
+                <p>Register with your masjid name, save your GPS location, update timings, or delete your listing anytime.</p>
+              </div>
               <button
                 className="btn-primary"
-                onClick={() => document.getElementById('find')?.scrollIntoView({ behavior: 'smooth' })}
+                onClick={() => {
+                  if (sessionUser) openDashboard();
+                  else {
+                    setAuthMsg({ type: '', text: '' });
+                    setAuthTab('signup');
+                    setAuthOpen(true);
+                  }
+                }}
               >
-                Search
+                <Plus size={16} /> {sessionUser ? 'Manage My Masjid' : 'Register Your Masjid'}
               </button>
-            </div>
-            <div className="location-row">
-              <button className="btn-outline" onClick={() => locateUser(false)}>
-                <LocateFixed size={16} /> Use My Location
-              </button>
-              {locationMsg && <span className="location-msg">{locationMsg}</span>}
-            </div>
-          </div>
-
-          <div className="hero-card">
-            <div className="eyebrow"><span /> For Masjid Committees</div>
-            <h3>Add &amp; update your masjid timings</h3>
-            <p>Create an account with your masjid name and update Fajar, Zohar, Asar, Magrib, and Isha timings anytime.</p>
-            <div className="hero-features">
-              <div className="hero-feat"><Clock3 size={16} color="#176447" /> Instant 5-namaz timing updates</div>
-              <div className="hero-feat"><KeyRound size={16} color="#176447" /> Secure login &amp; email password reset</div>
-              <div className="hero-feat"><MapPin size={16} color="#176447" /> One-tap Google Maps directions for guests</div>
-            </div>
-          </div>
-        </section>
-
-        <section className="content-section" id="find">
-          <div className="section-heading">
-            <div>
-              <div className="eyebrow">DISCOVER</div>
-              <h2>Masjids near you</h2>
-              <p>Click the clock icon to view timings, or the map icon to open Google Maps directions.</p>
-            </div>
-            <button className="btn-outline" onClick={() => locateUser(false)}>
-              <LocateFixed size={15} /> Sort by nearest
-            </button>
-          </div>
-
-          <div className="finder-layout">
-            <div className="mosque-list">
-              {enrichedMasjids.length ? (
-                enrichedMasjids.map(m => (
-                  <div
-                    key={m.id}
-                    className={`mosque-card ${selectedMasjid?.id === m.id ? 'active' : ''}`}
-                    onClick={() => setSelectedId(m.id)}
-                  >
-                    <span className="mosque-icon"><MoonStar size={21} /></span>
-                    <div className="mosque-info">
-                      <b>{m.name}</b>
-                      <small>{m.address}{m.city ? `, ${m.city}` : ''}</small>
-                      <div className="mosque-meta">
-                        {m.distanceKm != null && <span>{m.distanceKm.toFixed(1)} km away</span>}
-                        <span>Fajar: {m.fajr}</span>
-                      </div>
-                    </div>
-                    <div className="card-actions">
-                      <button
-                        className="icon-pill"
-                        title="View namaz timings"
-                        aria-label="View namaz timings"
-                        onClick={e => { e.stopPropagation(); setSelectedId(m.id); }}
-                      >
-                        <Clock3 size={16} />
-                      </button>
-                      <a
-                        className="icon-pill"
-                        href={getMapsUrl(m)}
-                        target="_blank"
-                        rel="noreferrer"
-                        title="Open in Google Maps"
-                        aria-label="Open in Google Maps"
-                        onClick={e => e.stopPropagation()}
-                      >
-                        <MapPin size={16} />
-                      </a>
-                    </div>
-                  </div>
-                ))
-              ) : (
-                <div className="empty-state">No masjids matched your search. Try another city or name.</div>
-              )}
-            </div>
-
-            <div className="detail-panel">
-              {selectedMasjid ? (
-                <>
-                  <div className="detail-header">
-                    <div>
-                      <span className="eyebrow">NAMAZ TIMINGS</span>
-                      <h3>{selectedMasjid.name}</h3>
-                      <p><MapPin size={14} /> {selectedMasjid.address}{selectedMasjid.city ? `, ${selectedMasjid.city}` : ''}</p>
-                    </div>
-                    {selectedMasjid.distanceKm != null && (
-                      <span className="distance-badge">{selectedMasjid.distanceKm.toFixed(1)} km</span>
-                    )}
-                  </div>
-                  <div className="prayer-detail">
-                    <div className="prayer-grid">
-                      {PRAYERS.map(p => (
-                        <div className="prayer-time" key={p.key}>
-                          <small>{p.label}</small>
-                          <b>{selectedMasjid[p.key]}</b>
-                        </div>
-                      ))}
-                    </div>
-                    <div className="detail-actions">
-                      <a className="btn-primary" href={getMapsUrl(selectedMasjid)} target="_blank" rel="noreferrer">
-                        <Navigation size={16} /> Open in Google Maps
-                      </a>
-                      {sessionUser && selectedMasjid.owner_id === sessionUser.id && (
-                        <button className="btn-outline" onClick={openDashboard}>
-                          <Edit3 size={16} /> Edit Timings
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </>
-              ) : (
-                <div className="empty-state">Select a masjid from the list to view its 5 daily namaz timings.</div>
-              )}
-            </div>
-          </div>
-        </section>
-
-        <section className="owner-banner">
-          <div>
-            <div className="eyebrow"><ShieldCheck size={14} /> MASJID ADMIN</div>
-            <h3>Manage your masjid’s daily namaz timings</h3>
-            <p>Register with your masjid name, save your GPS location, and update timings anytime with your password.</p>
-          </div>
-          <button
-            className="btn-primary"
-            onClick={() => {
-              if (sessionUser) openDashboard();
-              else {
-                setAuthMsg({ type: '', text: '' });
-                setAuthTab('signup');
-                setAuthOpen(true);
-              }
-            }}
-          >
-            <Plus size={16} /> {sessionUser ? 'Manage My Masjid' : 'Register Your Masjid'}
-          </button>
-        </section>
+            </section>
+          </>
+        ) : (
+          <LegalPageView page={activePage} onBack={() => openPage('home')} />
+        )}
       </main>
 
-      <footer>
-        <span>© {new Date().getFullYear()} Masjid Finder — Name can be updated anytime.</span>
-        <span>Built for easy masjid discovery &amp; accurate daily namaz timings.</span>
+      <footer style={{ flexWrap: 'wrap', gap: 12 }}>
+        <span>© {new Date().getFullYear()} Masjid Dekho — Nearby Masjids &amp; Namaz Timings.</span>
+        <nav style={{ display: 'flex', flexWrap: 'wrap', gap: 14 }}>
+          <button type="button" className="link-btn" onClick={() => openPage('about')}>About</button>
+          <button type="button" className="link-btn" onClick={() => openPage('contact')}>Contact</button>
+          <button type="button" className="link-btn" onClick={() => openPage('privacy')}>Privacy Policy</button>
+          <button type="button" className="link-btn" onClick={() => openPage('disclaimer')}>Disclaimer</button>
+          <button type="button" className="link-btn" onClick={() => openPage('terms')}>Terms</button>
+          <button type="button" className="link-btn" onClick={() => openPage('cookies')}>Cookies</button>
+        </nav>
       </footer>
 
       {/* Auth Modal (Login / Signup / Forgot Password via Email Link) */}
@@ -717,7 +787,7 @@ export default function App() {
         </div>
       )}
 
-      {/* Password Recovery Modal (shown when opening the reset link from email) */}
+      {/* Password Recovery Modal */}
       {isRecoveryMode && (
         <div className="modal-backdrop">
           <div className="modal" onClick={e => e.stopPropagation()}>
@@ -752,7 +822,7 @@ export default function App() {
         </div>
       )}
 
-      {/* Owner Dashboard Modal (Add / Edit Masjid & 5 Namaz Timings) */}
+      {/* Owner Dashboard Modal (Add / Edit / Delete Masjid & 5 Namaz Timings) */}
       {dashOpen && (
         <div className="modal-backdrop" onClick={() => setDashOpen(false)}>
           <div className="modal" onClick={e => e.stopPropagation()}>
@@ -816,10 +886,29 @@ export default function App() {
               </div>
 
               <button className="btn-primary" type="submit">Save Masjid &amp; Timings</button>
+
+              {ownerMasjid && (
+                <button
+                  type="button"
+                  className="btn-outline"
+                  style={{ color: '#dc2626', borderColor: '#fecaca', marginTop: 6, justifyContent: 'center' }}
+                  onClick={() => setMasjidToDelete(ownerMasjid)}
+                >
+                  <Trash2 size={15} /> Delete My Masjid Data
+                </button>
+              )}
             </form>
           </div>
         </div>
       )}
+
+      {/* Delete Confirmation Modal */}
+      <DeleteMasjidModal
+        masjid={masjidToDelete}
+        user={sessionUser}
+        onClose={() => setMasjidToDelete(null)}
+        onDeleted={handleMasjidDeleted}
+      />
     </div>
   );
 }
