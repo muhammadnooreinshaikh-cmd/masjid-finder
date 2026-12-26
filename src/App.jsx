@@ -448,7 +448,7 @@ export default function App() {
     }
   }
 
-  function handleMasjidDeleted(deletedId) {
+ function handleMasjidDeleted(deletedId) {
     setMasjids(prev => {
       const next = prev.filter(item => item.id !== deletedId);
       if (!isSupabaseConfigured) {
@@ -459,7 +459,18 @@ export default function App() {
       }
       return next;
     });
+
+    // Clear the Demo Mode user account if not using Supabase
+    if (!isSupabaseConfigured && sessionUser) {
+      const users = readJson(STORAGE_USERS_KEY, []).filter(u => u.id !== sessionUser.id);
+      localStorage.setItem(STORAGE_USERS_KEY, JSON.stringify(users));
+      localStorage.removeItem(STORAGE_SESSION_KEY);
+    }
+
+    // Automatically log out in UI
+    setSessionUser(null);
     setDashOpen(false);
+  }
   }
 
   return (
