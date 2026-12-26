@@ -28,19 +28,19 @@ export default function DeleteMasjidModal({ masjid, user, onClose, onDeleted }) 
     setLoading(true);
     try {
       if (isSupabaseConfigured) {
-        const { error: deleteError } = await supabase
-          .from('masjids')
-          .delete()
-          .eq('id', masjid.id)
-          .eq('owner_id', user.id);
+        const { error: deleteError } = await supabase.rpc('delete_my_account');
 
         if (deleteError) {
-          setError(deleteError.message || 'Failed to delete masjid data.');
+          setError(deleteError.message || 'Failed to delete masjid and account.');
           setLoading(false);
           return;
         }
+
+        // Automatically sign out after deleting the masjid and auth account
+        await supabase.auth.signOut();
       }
       onDeleted?.(masjid.id);
+      setConfirmText('');
       onClose?.();
     } catch (err) {
       setError(err.message || 'An unexpected error occurred.');
@@ -60,7 +60,7 @@ export default function DeleteMasjidModal({ masjid, user, onClose, onDeleted }) 
         </div>
 
         <p style={{ marginBottom: 14, color: '#475569', fontSize: 14, lineHeight: 1.5 }}>
-          This permanently removes <strong>{masjid.name}</strong> and its namaz timings from{' '}
+          This permanently removes <strong>{masjid.name}</strong>, its namaz timings, and your login account from{' '}
           <strong>Masjid Dekho</strong>. This action cannot be undone.
         </p>
 
